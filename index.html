@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #E2DDD6;
+    --text: #1A1814;
+    --muted: #8A8580;
+    --accent: #2D5A3D;
+    --accent-light: #E8F0EB;
+    --user-bg: #2D5A3D;
+    --user-text: #FFFFFF;
+    --summary-bg: #FFFBF0;
+    --summary-border: #E8C840;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  #app { width: 100%; max-width: 680px; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+  }
+
+  header .date { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    margin-bottom: 1.5rem;
+    width: fit-content;
+  }
+
+  .tab-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 18px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  #chat-view { display: none; }
+  #chat-view.visible { display: block; }
+
+  .topic-card {
+    background: var(--accent-light);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid rgba(45,90,61,0.15);
+  }
+
+  .topic-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .topic-text { font-size: 15px; line-height: 1.65; }
+
+  .messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 1rem;
+    min-height: 80px;
+  }
+
+  .msg {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.65;
+    max-width: 85%;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.claude {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+  }
+
+  .msg.user {
+    background: var(--user-bg);
+    color: var(--user-text);
+    align-self: flex-end;
+  }
+
+  .msg.loading {
+    color: var(--muted);
+    font-style: italic;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+  }
+
+  .msg.summary {
+    background: var(--summary-bg);
+    border: 1px solid var(--summary-border);
+    align-self: stretch;
+    max-width: 100%;
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .input-area { display: flex; flex-direction: column; gap: 8px; }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .hint { font-size: 12px; color: var(--muted); margin-right: auto; }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary { background: transparent; color: var(--muted); }
+  .btn-secondary:hover { background: var(--surface); color: var(--text); }
+
+  .btn-summary {
+    background: transparent;
+    color: #9A7010;
+    border-color: var(--summary-border);
+  }
+  .btn-summary:hover { background: var(--summary-bg); }
+  .btn-summary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #234830; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #log-view { display: none; }
+  #log-view.visible { display: block; }
+
+  .log-empty { text-align: center; color: var(--muted); font-size: 14px; padding: 3rem 0; }
+
+  .log-entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .log-entry:hover { border-color: var(--accent); }
+
+  .log-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .log-date { font-size: 12px; color: var(--muted); }
+  .log-badge { font-size: 11px; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 999px; }
+  .log-badge.reviewed { color: #9A7010; background: var(--summary-bg); border: 1px solid var(--summary-border); }
+  .log-topic { font-size: 13px; font-weight: 500; margin-bottom: 6px; line-height: 1.4; }
+  .log-preview { font-size: 13px; color: var(--muted); }
+  .log-preview .you { color: var(--text); }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  }
+
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+  .modal-topic { font-size: 14px; font-weight: 500; flex: 1; padding-right: 1rem; line-height: 1.5; }
+  .modal-date { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .modal-close { background: none; border: none; font-size: 20px; color: var(--muted); cursor: pointer; margin-left: 12px; line-height: 1; }
+
+  .modal-messages { display: flex; flex-direction: column; gap: 8px; }
+
+  .modal-msg { padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; }
+  .modal-msg.claude { background: var(--bg); align-self: flex-start; max-width: 85%; }
+  .modal-msg.user { background: var(--user-bg); color: #fff; align-self: flex-end; max-width: 85%; }
+  .modal-msg.summary { background: var(--summary-bg); border: 1px solid var(--summary-border); white-space: pre-wrap; align-self: stretch; max-width: 100%; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>English Journal</h1>
+    <span class="date" id="today-date"></span>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('chat')">Today</button>
+    <button class="tab-btn" onclick="switchTab('log')">Log</button>
+  </div>
+
+  <div id="chat-view" class="visible">
+    <div class="topic-card">
+      <div class="topic-label">Today's topic</div>
+      <div class="topic-text" id="topic-text">Loading...</div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <textarea id="user-input" placeholder="Write your thoughts in English..." spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off"></textarea>
+      <div class="btn-row">
+        <span class="hint">⌘ + Enter to send</span>
+        <button class="btn btn-secondary" onclick="loadNewTopic()">New topic ↻</button>
+        <button class="btn btn-summary" id="summary-btn" onclick="requestSummary()" disabled>Summary</button>
+        <button class="btn btn-primary" id="send-btn" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="log-view">
+    <div id="log-container"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-topic" id="modal-topic"></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="modal-date" id="modal-date"></span>
+        <button class="modal-close" onclick="closeModalDirect()">×</button>
+      </div>
+    </div>
+    <div class="modal-messages" id="modal-messages"></div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  "Japan's aging population is creating labor shortages across many industries. What solutions do you think would be most effective?",
+  "Social media has changed how young people consume news. Do you think this is mostly positive or negative?",
+  "Climate change is causing more frequent natural disasters in Japan. How should local communities prepare?",
+  "The gap between rich and poor is widening in many countries. What policies might help address this inequality?",
+  "Remote work has become common since the pandemic. How do you think it has changed work-life balance in Japan?",
+  "AI is being used in hiring decisions, healthcare, and education. What concerns or hopes do you have about this trend?",
+  "Many young Japanese people feel less interested in marriage. What social factors do you think are driving this?",
+  "Plastic waste in the ocean is a growing problem. What changes in everyday life could make the biggest difference?",
+  "Mental health awareness has grown in recent years. Do you think there is still a stigma around mental illness in Japan?",
+  "Urban areas keep growing while rural communities shrink. How can governments support declining rural regions?",
+  "Japan's education system emphasizes entrance exams heavily. Do you think this is the right approach for modern society?",
+  "Food waste is a major global issue. What habits or systems do you think could reduce it most effectively?",
+  "Volunteering rates vary widely across countries. What motivates people to give their time to their communities?",
+  "The use of smartphones by children is increasing. At what age do you think children should have their own device?",
+  "Nuclear energy is controversial but low-carbon. How do you think Japan should approach its energy future?"
+];
+
+let currentTopic = "";
+let messages = [];
+let isLoading = false;
+let logs = [];
+
+try { logs = JSON.parse(localStorage.getItem("ej_logs_v2") || "[]"); } catch(e) { logs = []; }
+
+document.getElementById("today-date").textContent = new Date().toLocaleDateString("en-US", {
+  weekday: "long", year: "numeric", month: "long", day: "numeric"
+});
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", (i === 0) === (tab === "chat")));
+  document.getElementById("chat-view").classList.toggle("visible", tab === "chat");
+  document.getElementById("log-view").classList.toggle("visible", tab === "log");
+  if (tab === "log") renderLog();
+}
+
+function loadNewTopic() {
+  if (isLoading) return;
+  saveSession();
+  messages = [];
+  renderMessages();
+  document.getElementById("user-input").value = "";
+  document.getElementById("summary-btn").disabled = true;
+  const filtered = TOPICS.filter(t => t !== currentTopic);
+  currentTopic = filtered[Math.floor(Math.random() * filtered.length)];
+  document.getElementById("topic-text").textContent = currentTopic;
+}
+
+function renderMessages() {
+  const el = document.getElementById("messages");
+  el.innerHTML = messages.map(m => {
+    if (m.role === "summary") return `<div class="msg summary">${escapeHtml(m.content)}</div>`;
+    return `<div class="msg ${m.role}">${escapeHtml(m.content)}</div>`;
+  }).join("");
+  el.scrollTop = el.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+async function sendMessage() {
+  const input = document.getElementById("user-input");
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  input.value = "";
+  messages.push({ role: "user", content: text });
+  renderMessages();
+  isLoading = true;
+  document.getElementById("send-btn").disabled = true;
+  document.getElementById("summary-btn").disabled = true;
+
+  const loadingEl = document.createElement("div");
+  loadingEl.className = "msg loading";
+  loadingEl.textContent = "Thinking...";
+  document.getElementById("messages").appendChild(loadingEl);
+
+  try {
+    const history = messages
+      .filter(m => m.role === "user" || m.role === "claude")
+      .map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content }));
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: `You are a friendly IELTS writing coach helping a Japanese adult improve their English for the IELTS exam. They want to practice expressing opinions on social issues.
+
+Today's topic: "${currentTopic}"
+
+Your role:
+- Respond naturally and conversationally (2–4 sentences max)
+- Ask one follow-up question to keep the conversation going
+- If the user makes a spelling mistake, point it out briefly and kindly (e.g. "Small note — 'goverment' should be 'government'")
+- If the user uses a weak or unnatural expression, gently suggest a more IELTS-appropriate alternative woven naturally into your reply (e.g. "By the way, a more formal way to say 'very big problem' in IELTS might be 'a significant challenge'")
+- Keep your tone warm, encouraging, and coach-like
+- Be concise — never write long paragraphs`,
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.find(b => b.type === "text")?.text || "Sorry, I could not connect. Please try again.";
+    loadingEl.remove();
+    messages.push({ role: "claude", content: reply });
+    renderMessages();
+    saveSession();
+    document.getElementById("summary-btn").disabled = false;
+  } catch(e) {
+    loadingEl.textContent = "Connection error. Please check your internet and try again.";
+  }
+
+  isLoading = false;
+  document.getElementById("send-btn").disabled = false;
+}
+
+async function requestSummary() {
+  if (isLoading) return;
+  isLoading = true;
+  document.getElementById("send-btn").disabled = true;
+  document.getElementById("summary-btn").disabled = true;
+
+  const loadingEl = document.createElement("div");
+  loadingEl.className = "msg loading";
+  loadingEl.textContent = "Preparing your summary...";
+  document.getElementById("messages").appendChild(loadingEl);
+
+  try {
+    const history = messages
+      .filter(m => m.role === "user" || m.role === "claude")
+      .map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content }));
+
+    history.push({ role: "user", content: `Please review my writing from this conversation and provide a structured summary for IELTS study. Format it exactly as follows:
+
+📝 SESSION REVIEW
+
+🔤 Spelling Corrections
+[List each spelling mistake I made with the correct version. If none, write "No spelling errors — well done!"]
+
+✏️ Expression Improvements
+[List expressions I used that could be stronger for IELTS, showing: what I wrote → better IELTS alternative, with a short explanation]
+
+⭐ Good Points
+[Note 1–2 things I expressed well, to reinforce good habits]
+
+Keep each point brief and clear. This is for my review and study.` });
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: `You are an IELTS writing coach reviewing a student's conversation practice. Topic was: "${currentTopic}". Be accurate, specific, and encouraging. Only reference things the user actually wrote.`,
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.find(b => b.type === "text")?.text || "Could not generate summary.";
+    loadingEl.remove();
+    messages.push({ role: "summary", content: reply });
+    renderMessages();
+    saveSession();
+  } catch(e) {
+    loadingEl.textContent = "Connection error. Please try again.";
+  }
+
+  isLoading = false;
+  document.getElementById("send-btn").disabled = false;
+}
+
+function saveSession() {
+  if (messages.length < 2) return;
+  const today = new Date().toLocaleDateString("ja-JP");
+  const key = today + "|" + currentTopic.slice(0, 30);
+  const idx = logs.findIndex(l => l.key === key);
+  const entry = { key, date: today, topic: currentTopic, messages: [...messages] };
+  if (idx >= 0) logs[idx] = entry;
+  else logs.unshift(entry);
+  try { localStorage.setItem("ej_logs_v2", JSON.stringify(logs.slice(0, 60))); } catch(e) {}
+}
+
+function renderLog() {
+  const el = document.getElementById("log-container");
+  if (logs.length === 0) {
+    el.innerHTML = `<div class="log-empty">No entries yet.<br>Start a conversation on the Today tab!</div>`;
+    return;
+  }
+  el.innerHTML = logs.map((l, i) => {
+    const userMsgs = l.messages.filter(m => m.role === "user");
+    const preview = userMsgs[0]?.content.slice(0, 80) || "";
+    const hasSummary = l.messages.some(m => m.role === "summary");
+    return `<div class="log-entry" onclick="openModal(${i})">
+      <div class="log-meta">
+        <span class="log-date">${l.date}</span>
+        <span class="log-badge${hasSummary ? " reviewed" : ""}">${userMsgs.length} exchanges${hasSummary ? " · reviewed" : ""}</span>
+      </div>
+      <div class="log-topic">${escapeHtml(l.topic.slice(0, 80))}...</div>
+      <div class="log-preview"><span class="you">You: </span>${escapeHtml(preview)}${preview.length >= 80 ? "..." : ""}</div>
+    </div>`;
+  }).join("");
+}
+
+function openModal(idx) {
+  const l = logs[idx];
+  document.getElementById("modal-topic").textContent = l.topic;
+  document.getElementById("modal-date").textContent = l.date;
+  document.getElementById("modal-messages").innerHTML = l.messages.map(m => {
+    if (m.role === "summary") return `<div class="modal-msg summary">${escapeHtml(m.content)}</div>`;
+    return `<div class="modal-msg ${m.role}">${escapeHtml(m.content)}</div>`;
+  }).join("");
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById("modal")) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById("modal").classList.remove("open");
+}
+
+document.getElementById("user-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) sendMessage();
+});
+
+loadNewTopic();
+</script>
+</body>
+</html>
